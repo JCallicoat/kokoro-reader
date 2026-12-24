@@ -48,6 +48,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   voices: ["", "", ""],
   voiceWeights: [1, 1, 1],
   speed: 1.0,
+  speedInPlayer: false,
   volumeMultiplier: 1.0,
   playerMode: "panel",
   keepPlayerOpen: true,
@@ -91,6 +92,7 @@ async function loadSettings() {
     voices: voices.map((v) => (typeof v === "string" ? v : "")),
     voiceWeights: weights.map((w) => Math.round(clampNumber(w, 1, VOICE_WEIGHT_MAX, 1))),
     speed: clampNumber(stored.speed, 0.25, 4.0, d.speed),
+    speedInPlayer: Boolean(stored.speedInPlayer),
     volumeMultiplier: clampNumber(stored.volumeMultiplier, 0.1, 20.0, d.volumeMultiplier),
     playerMode: PLAYER_MODES.includes(stored.playerMode) ? stored.playerMode : d.playerMode,
     keepPlayerOpen: Boolean(stored.keepPlayerOpen),
@@ -163,15 +165,16 @@ function apiHeaders(settings, extra = {}) {
 /* Body for POST /v1/audio/speech. The OpenAI fields are always sent; the
  * Kokoro-FastAPI extensions (voice mixing, volume_multiplier, stream) only with
  * the kokoro model, so requests to OpenAI's API contain only what it documents.
- * PCM is 24 kHz signed 16-bit little-endian mono on both servers. */
+ * PCM is 24 kHz signed 16-bit little-endian mono on both servers. The speed is left
+ * out when the player applies it, so the server speaks at its normal rate. */
 function buildSpeechPayload(settings, text) {
   const payload = {
     model: settings.model,
     input: text,
     voice: effectiveVoice(settings),
     response_format: "pcm",
-    speed: settings.speed,
   };
+  if (!settings.speedInPlayer) payload.speed = settings.speed;
   if (settings.model === "kokoro") {
     payload.volume_multiplier = settings.volumeMultiplier;
     payload.stream = true;

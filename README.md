@@ -79,6 +79,10 @@ OpenAI's own API.
 - **Voices.** **Reload voices** asks for `/v1/audio/voices`, then `/v1/voices` (used by
   Breeze-TTS-2.cpp). OpenAI has no voice-list endpoint, so when both return a 404,
   Settings offers the standard OpenAI voices instead.
+- **Speed.** Normally sent to the server. With **Apply speed in the player** checked,
+  the request leaves it out and the player changes the speed itself, keeping the
+  pitch. Use it for servers that ignore or reject the speed setting, such as
+  Breeze-TTS-2.cpp. Saved audio has the changed speed too.
 - **Voice weights.** With `kokoro`, each voice has a weight from 1 to 10 (default 1)
   that sets its share of the mix. When every weight is 1 the voices are mixed evenly
   (`af_bella+af_heart`); otherwise each voice is sent with its weight

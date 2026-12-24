@@ -173,6 +173,7 @@ function fillForm(s) {
   $("model").value = s.model;
   $("apiKey").value = s.apiKey;
   $("speed").value = s.speed;
+  $("speedInPlayer").checked = s.speedInPlayer;
   $("volumeMultiplier").value = s.volumeMultiplier;
   $("playerMode").value = s.playerMode;
   $("keepPlayerOpen").checked = s.keepPlayerOpen;
@@ -212,6 +213,7 @@ function readForm() {
     voices: currentSelection(),
     voiceWeights: currentWeights(),
     speed: readNumber("speed", d.speed),
+    speedInPlayer: $("speedInPlayer").checked,
     volumeMultiplier: readNumber("volumeMultiplier", d.volumeMultiplier),
     playerMode: PLAYER_MODES.includes($("playerMode").value) ? $("playerMode").value : d.playerMode,
     keepPlayerOpen: $("keepPlayerOpen").checked,

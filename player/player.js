@@ -104,7 +104,8 @@ async function startSession({ id, text }) {
     state: null, // last report from the worklet
     received: 0, // frames sent to the worklet
     rate: 0, // PCM sample rate
-    pcm: [], // received PCM (Uint8Array chunks, whole samples), kept for saving
+    stretcher: null, // changes the speed here when the server is not asked to
+    pcm: [], // PCM as played (Uint8Array chunks, whole samples), kept for saving
     carry: null, // odd trailing byte of a network chunk
     complete: false,
     warning: "",
@@ -122,6 +123,7 @@ async function startSession({ id, text }) {
     applyPlayerColors(document.documentElement, settings);
     if (session !== s) return;
     s.rate = settings.sampleRate;
+    if (settings.speedInPlayer && settings.speed !== 1) s.stretcher = new TimeStretcher(s.rate, settings.speed);
     ctx = await ensureContext(s.rate);
     if (session !== s) return;
     const prebufferFrames = Math.round((ctx.sampleRate * settings.prebufferMs) / 1000);
@@ -194,14 +196,25 @@ function feed(s, chunk) {
   const usable = bytes.length - (bytes.length % 2);
   if (usable < bytes.length) s.carry = bytes[bytes.length - 1];
   if (usable === 0) return;
-  s.pcm.push(bytes.subarray(0, usable));
 
   // Signed 16-bit little-endian mono -> Float32 in [-1, 1).
   const frames = usable / 2;
   const samples = new Float32Array(frames);
   const view = new DataView(bytes.buffer, bytes.byteOffset, usable);
   for (let i = 0; i < frames; i++) samples[i] = view.getInt16(i * 2, true) / 32768;
-  s.received += frames;
+  if (s.stretcher) {
+    const stretched = s.stretcher.push(samples);
+    enqueue(s, stretched, floatToPcm(stretched));
+  } else {
+    enqueue(s, samples, bytes.subarray(0, usable));
+  }
+}
+
+/** Hand samples to the worklet and keep the same audio as PCM bytes for saving. */
+function enqueue(s, samples, pcm) {
+  if (!samples.length) return;
+  s.pcm.push(pcm);
+  s.received += samples.length;
   s.node.port.postMessage({ type: "feed", samples }, [samples.buffer]);
 }
 
@@ -257,6 +270,10 @@ async function streamSpeech(s, text) {
   }
 
   if (session !== s || s.error) return;
+  if (s.stretcher) {
+    const rest = s.stretcher.flush();
+    enqueue(s, rest, floatToPcm(rest));
+  }
   s.complete = true;
   s.node.port.postMessage({ type: "complete" });
   render();
