@@ -105,6 +105,16 @@ function updateModelDependent() {
   updateVoiceString();
 }
 
+/* The first voice-list path the server knows, or its last 404 when it knows none. */
+async function requestVoiceList(baseUrl, options) {
+  let response;
+  for (const path of VOICE_LIST_PATHS) {
+    response = await fetch(apiUrl(baseUrl, path), options);
+    if (response.status !== 404) break;
+  }
+  return response;
+}
+
 async function fetchVoices() {
   if (fetchController) fetchController.abort();
   const controller = new AbortController();
@@ -115,13 +125,13 @@ async function fetchVoices() {
   setStatus(status, "Loading voices…");
 
   try {
-    const response = await fetch(apiUrl($("baseUrl").value, "/v1/audio/voices"), {
+    const response = await requestVoiceList($("baseUrl").value, {
       headers: apiHeaders({ apiKey: $("apiKey").value.trim() }),
       signal: controller.signal,
     });
     if (generation !== fetchGeneration) return;
     if (response.status === 404) {
-      // OpenAI's API has no voice-list endpoint (Kokoro-FastAPI always does).
+      // OpenAI's API has no voice-list endpoint.
       setVoiceChoices(OPENAI_TTS1_VOICES, currentSelection(), false);
       setStatus(status, "This server has no voice list; showing the standard OpenAI voices.", "ok");
       return;

@@ -22,6 +22,10 @@ const OPENAI_TTS1_VOICES = Object.freeze([
   "alloy", "ash", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer",
 ]);
 
+/* Where servers list their voices, in the order tried: Kokoro-FastAPI (and others),
+ * then Breeze-TTS-2.cpp. */
+const VOICE_LIST_PATHS = Object.freeze(["/v1/audio/voices", "/v1/voices"]);
+
 /** Voice mix weights offered in Settings (Kokoro-FastAPI's "voice(weight)" syntax). */
 const VOICE_WEIGHT_MAX = 10;
 
