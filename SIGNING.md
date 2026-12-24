@@ -7,8 +7,8 @@ Build it from the repository with:
 ./build.sh    # writes web-ext-artifacts/kokoro-reader-<version>.zip
 ```
 
-The script leaves out repository-only files (`store-assets/`, `build.sh`,
-`SIGNING.md`, the source SVG and dotfiles) and keeps `LICENSE`, `README.md` and
+The script leaves out repository-only files (`store-assets/`, `build.sh`, `run.sh`,
+`SIGNING.md`, the source SVG, signed `.xpi` files, patches and dotfiles) and keeps `LICENSE`, `README.md` and
 `PRIVACY.md` alongside the extension code.
 Each store needs a higher `version` in `manifest.json` for every new upload
 (`1.0.0`, `1.0.1`, …); neither accepts a version it has already seen.
@@ -54,7 +54,7 @@ is picked for manual review. Listed (public) versions use the same add-on and ID
    export WEB_EXT_API_SECRET='your-jwt-secret'
    npx web-ext lint
    npx web-ext sign --channel=unlisted \
-     --ignore-files 'store-assets/**' build.sh SIGNING.md icons/icon.svg
+     --ignore-files 'store-assets/**' '*.patch' build.sh run.sh SIGNING.md icons/icon.svg
    ```
 
    `web-ext sign` uploads the extension, waits for signing (up to 15 minutes by
@@ -87,7 +87,7 @@ extension ID stays the same.
    export WEB_EXT_API_SECRET='your-jwt-secret'
    npx web-ext lint
    npx web-ext sign --channel=listed --amo-metadata store-assets/amo-metadata.json \
-     --ignore-files 'store-assets/**' build.sh SIGNING.md icons/icon.svg
+     --ignore-files 'store-assets/**' '*.patch' build.sh run.sh SIGNING.md icons/icon.svg
    ```
 
 ---
